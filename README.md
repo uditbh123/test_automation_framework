@@ -1,11 +1,11 @@
 # 🧪 Test Automation Framework
-### Playwright · PyTest · Python · CI/CD
+### Playwright · PyTest · Robot Framework · API testing · CI/CD
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue?style=flat&logo=python)
 ![Playwright](https://img.shields.io/badge/Playwright-1.58-green?style=flat&logo=playwright)
 ![PyTest](https://img.shields.io/badge/PyTest-9.0-orange?style=flat&logo=pytest)
 ![CI](https://img.shields.io/badge/CI-GitHub_Actions-black?style=flat&logo=githubactions)
-![Tests](https://img.shields.io/badge/Tests-26_Passing-brightgreen?style=flat)
+[![Test Suite](https://github.com/uditbh123/test_automation_framework/actions/workflows/tests.yml/badge.svg)](https://github.com/uditbh123/test_automation_framework/actions/workflows/tests.yml)
 
 ---
 
@@ -26,6 +26,8 @@ The goal is not just to write test scripts — it's to build the kind of **scala
 | **Python 3.11** | Core programming language |
 | **Playwright** | Browser automation (Chromium) |
 | **PyTest** | Test runner and assertion framework |
+| **Requests** | API tests |
+| **Robot Framework** | Business-readable tests on top of the same page objects |
 | **pytest-html** | HTML test report generation |
 | **GitHub Actions** | CI/CD — runs tests automatically on every push |
 
@@ -56,17 +58,26 @@ test_automation_framework/
 │   ├── test_inventory.py          → 6 inventory page scenarios
 │   ├── test_cart.py               → 7 cart page scenarios
 │   ├── test_checkout.py           → 8 checkout flow scenarios
-│   └── test_e2e.py                → 1 complete end-to-end user journey
+│   ├── test_e2e.py                → 1 complete end-to-end user journey
+│   └── api/test_booking.py        → 14 API tests
+│
+├── api/
+│   └── booking_client.py          → Client for the Restful Booker API
+│
+├── robot/
+│   ├── shop.robot                 → 3 business-readable scenarios
+│   └── ShopLibrary.py             → Keywords built on the page objects
 │
 ├── utils/                         → Reusable helper functions
 │   ├── __init__.py
+│   ├── waits.py                   → Waits until a page is really on screen
 │   └── screenshot.py              → Auto screenshot capture on failure
 │
 ├── reports/                       → Generated after test run (gitignored)
 │   ├── report.html                → Full HTML test report
 │   └── screenshots/               → Failure screenshots
 │
-├── conftest.py                    → PyTest fixtures, logging, failure hooks
+├── tests/conftest.py              → PyTest fixtures, logging, failure hooks
 ├── pytest.ini                     → PyTest configuration
 ├── requirements.txt               → Project dependencies
 └── README.md
@@ -110,7 +121,7 @@ pytest -v
   ```
   saucedemo_page → logged_in_page → cart_page_ready → checkout_ready
   ```
-- `wait_for_url()` after every navigation — waits for actual page load before asserting, preventing flaky tests
+- `wait_for_page()` after every navigation — waits for the URL **and** the page title. The shop is a single-page app, so its URL changes before the new page is drawn. Waiting for the URL alone made 8 of the 26 UI tests fail against a fast local copy of the shop
 - **Single CheckoutPage class** covers all 3 checkout steps — tests flow naturally step 1 → step 2 → step 3
 - **E2E data flow** — product name and price captured in inventory are verified again in cart, checkout summary and order total
 - `pytest_runtest_makereport` hook — automatically captures screenshots on failure without any extra code in test files
@@ -196,6 +207,26 @@ Uses only the bare `saucedemo_page` fixture — no pre-setup, no isolation. Simu
 
 ---
 
+### 🔌 API Tests — `tests/api/test_booking.py` (14 tests)
+
+Target: [Restful Booker](https://github.com/mwinteringham/restful-booker), a practice booking API. The tests cover login, create, read, search, update and delete, requests without a valid token, unknown bookings and missing fields.
+
+Each test creates its own booking and removes it afterwards, so tests do not depend on each other.
+
+### 🤖 Robot Framework — `robot/shop.robot` (3 scenarios)
+
+A customer buys the cheapest product, a locked-out customer is refused, and a wrong password is refused. The keywords reuse the page objects, so a changed button is fixed in one place for both suites.
+
+### 🐞 Bugs found
+
+| Where | Expected | Actual |
+|---|---|---|
+| `POST /booking` with a required field missing | `400 Bad Request` | `500 Internal Server Error` |
+
+The API test records the current behaviour, so it will fail if the API starts answering correctly.
+
+---
+
 ## 📊 Test Reports & Screenshots
 
 Every test run automatically generates:
@@ -236,10 +267,21 @@ pip install -r requirements.txt
 python -m playwright install chromium
 ```
 
-### 5. Run all tests
+### 5. Run the tests
 ```bash
-pytest -v
+pytest --ignore=tests/api -v     # UI tests
+pytest tests/api -v              # API tests
+robot --outputdir reports/robot robot
 ```
+
+By default these use the public practice sites. Optional environment variables:
+
+| Variable | Use |
+|---|---|
+| `UI_BASE_URL` | Another copy of the shop, for example `http://localhost:3000` |
+| `API_BASE_URL` | Another copy of the booking API |
+| `BROWSER_CHANNEL` | An installed browser, for example `chrome` |
+| `CI=true` | Run without a visible browser window |
 
 ### 6. Run only E2E test with live step output
 ```bash
@@ -254,13 +296,9 @@ The HTML report is automatically generated at `reports/report.html`.
 
 This project uses **GitHub Actions** to run the full test suite automatically on every push to `main` and on every pull request.
 
-**What the pipeline does:**
-1. Spins up a fresh Ubuntu machine
-2. Installs Python 3.11 and all dependencies
-3. Installs Chromium browser
-4. Runs all 26 tests in headless mode (`CI=true`)
-5. Uploads the HTML report as a downloadable artifact
-6. Posts a test summary directly on the Actions page
+Three jobs run side by side: UI tests, API tests and Robot Framework. If any test fails, its job fails, so a green check means every test passed. Each job uploads its report even when tests fail.
+
+The API job starts its own copy of Restful Booker at a fixed version, so its results do not depend on a shared public server.
 
 > Tests run headless in CI automatically — the `conftest.py` checks for the `CI` environment variable and switches mode accordingly.
 
@@ -275,9 +313,10 @@ This project uses **GitHub Actions** to run the full test suite automatically on
 | 3 | Cart functionality tests — 7 scenarios | ✅ Complete |
 | 4 | Checkout flow tests — 8 scenarios | ✅ Complete |
 | 5 | End-to-end user journey test | ✅ Complete |
+| 6 | API tests — 14 tests | ✅ Complete |
+| 7 | Robot Framework — 3 scenarios | ✅ Complete |
 | — | Cross-browser testing (Firefox, WebKit) | 🔜 Planned |
 | — | Docker support | 🔜 Planned |
-| — | API testing layer | 🔜 Planned |
 
 ---
 

@@ -1,6 +1,7 @@
 import pytest
 from pages.cart_page import CartPage
 from pages.inventory_page import InventoryPage
+from utils.waits import wait_for_page
 
 
 def test_cart_page_loads(cart_page_ready):
@@ -63,7 +64,7 @@ def test_continue_shopping_returns_to_inventory(cart_page_ready):
     cart = CartPage(cart_page_ready)
 
     cart.click_continue_shopping()
-    cart_page_ready.wait_for_url("**/inventory.html", timeout=5000)
+    wait_for_page(cart_page_ready, "inventory", "Products")
 
     assert "inventory" in cart_page_ready.url, \
         "Expected to return to inventory page but URL is: " + cart_page_ready.url
@@ -74,7 +75,7 @@ def test_checkout_button_navigates_to_checkout(cart_page_ready):
     cart = CartPage(cart_page_ready)
 
     cart.click_checkout()
-    cart_page_ready.wait_for_url("**/checkout-step-one.html", timeout=5000)
+    wait_for_page(cart_page_ready, "checkout-step-one", "Checkout: Your Information")
 
     assert "checkout-step-one" in cart_page_ready.url, \
         "Expected checkout page but URL is: " + cart_page_ready.url

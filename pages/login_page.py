@@ -27,7 +27,8 @@ class LoginPage:
     def is_login_successful(self) -> bool:
         try:
             self.page.wait_for_url("**/inventory.html", timeout=3000)
-            return self.inventory_container.is_visible()
+            self.inventory_container.wait_for(state="visible", timeout=3000)
+            return True
         except PlaywrightTimeoutError:
             return False
 

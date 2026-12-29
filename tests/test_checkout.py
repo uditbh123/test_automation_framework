@@ -1,5 +1,6 @@
 import pytest
 from pages.checkout_page import CheckoutPage
+from utils.waits import wait_for_page
 
 
 def test_checkout_page_loads(checkout_ready):
@@ -43,7 +44,7 @@ def test_valid_info_proceeds_to_step_two(checkout_ready):
 
     checkout.enter_information("John", "Doe", "12345")
     checkout.click_continue()
-    checkout_ready.wait_for_url("**/checkout-step-two.html", timeout=5000)
+    wait_for_page(checkout_ready, "checkout-step-two", "Checkout: Overview")
 
     assert checkout.is_on_step_two(), \
         "Expected checkout step 2 but URL is: " + checkout_ready.url
@@ -56,7 +57,7 @@ def test_order_summary_shows_correct_item(checkout_ready):
     # Navigate to step 2
     checkout.enter_information("John", "Doe", "12345")
     checkout.click_continue()
-    checkout_ready.wait_for_url("**/checkout-step-two.html", timeout=5000)
+    wait_for_page(checkout_ready, "checkout-step-two", "Checkout: Overview")
 
     item_names = checkout.get_summary_item_names()
     assert len(item_names) > 0, \
@@ -70,7 +71,7 @@ def test_price_total_is_correct(checkout_ready):
     # Navigate to step 2
     checkout.enter_information("John", "Doe", "12345")
     checkout.click_continue()
-    checkout_ready.wait_for_url("**/checkout-step-two.html", timeout=5000)
+    wait_for_page(checkout_ready, "checkout-step-two", "Checkout: Overview")
 
     item_total = checkout.get_item_total()
     tax        = checkout.get_tax()
@@ -89,10 +90,10 @@ def test_finish_completes_order(checkout_ready):
     # Navigate through step 1 to step 2
     checkout.enter_information("John", "Doe", "12345")
     checkout.click_continue()
-    checkout_ready.wait_for_url("**/checkout-step-two.html", timeout=5000)
+    wait_for_page(checkout_ready, "checkout-step-two", "Checkout: Overview")
 
     checkout.click_finish()
-    checkout_ready.wait_for_url("**/checkout-complete.html", timeout=5000)
+    wait_for_page(checkout_ready, "checkout-complete", "Checkout: Complete!")
 
     assert checkout.is_on_confirmation_page(), \
         "Expected confirmation page but URL is: " + checkout_ready.url
@@ -105,7 +106,7 @@ def test_cancel_returns_to_cart(checkout_ready):
     checkout = CheckoutPage(checkout_ready)
 
     checkout.click_cancel()
-    checkout_ready.wait_for_url("**/cart.html", timeout=5000)
+    wait_for_page(checkout_ready, "cart", "Your Cart")
 
     assert "cart" in checkout_ready.url, \
         "Expected cart page but URL is: " + checkout_ready.url
