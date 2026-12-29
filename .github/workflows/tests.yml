@@ -7,10 +7,11 @@ on:
     branches: [main]
 
 # A failing test fails its job, so a green check means every test passed.
+# ubuntu-24.04 is fixed because Playwright 1.58 does not support 26.04.
 jobs:
   ui:
     name: UI tests (PyTest)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,7 +64,7 @@ jobs:
 
   robot:
     name: Robot Framework
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
