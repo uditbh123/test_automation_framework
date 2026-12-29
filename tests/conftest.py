@@ -4,6 +4,11 @@ import os
 from datetime import datetime
 from playwright.sync_api import sync_playwright
 from utils.screenshot import take_screenshot
+from utils.waits import wait_for_page
+
+UI_BASE_URL = os.getenv("UI_BASE_URL", "https://www.saucedemo.com").rstrip("/")
+# Optional: use an installed browser, for example BROWSER_CHANNEL=chrome
+BROWSER_CHANNEL = os.getenv("BROWSER_CHANNEL") or None
 
 # ----------------------------
 # Session-scoped logging setup
@@ -29,10 +34,10 @@ def saucedemo_page():
     headless = os.getenv("CI", "false").lower() == "true"  # headless in CI, headed locally
     logging.info("Launching browser for SauceDemo")
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=headless)
+        browser = p.chromium.launch(headless=headless, channel=BROWSER_CHANNEL)
         context = browser.new_context()
         page = context.new_page()
-        page.goto("https://www.saucedemo.com/")
+        page.goto(f"{UI_BASE_URL}/")
         logging.info("Navigated to SauceDemo")
         yield page
         context.close()
@@ -64,7 +69,7 @@ def logged_in_page(saucedemo_page):
     from pages.login_page import LoginPage
     login_page = LoginPage(saucedemo_page)
     login_page.login("standard_user", "secret_sauce")
-    saucedemo_page.wait_for_url("**/inventory.html", timeout=5000)
+    wait_for_page(saucedemo_page, "inventory", "Products")
     logging.info("Logged in successfully")
     yield saucedemo_page
 
@@ -79,7 +84,7 @@ def cart_page_ready(logged_in_page):
     inventory = InventoryPage(logged_in_page)
     inventory.add_first_product_to_cart()
     logged_in_page.click(".shopping_cart_link")
-    logged_in_page.wait_for_url("**/cart.html", timeout=5000)
+    wait_for_page(logged_in_page, "cart", "Your Cart")
     logging.info("Product added to cart — on cart page")
     yield logged_in_page
 
@@ -93,7 +98,6 @@ def checkout_ready(cart_page_ready):
     from pages.cart_page import CartPage
     cart = CartPage(cart_page_ready)
     cart.click_checkout()
-    cart_page_ready.wait_for_url("**/checkout-step-one.html", timeout=5000)
+    wait_for_page(cart_page_ready, "checkout-step-one", "Checkout: Your Information")
     logging.info("On checkout step 1 — ready for checkout tests")
     yield cart_page_ready
-    

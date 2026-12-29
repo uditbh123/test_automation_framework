@@ -3,6 +3,7 @@ from pages.login_page import LoginPage
 from pages.inventory_page import InventoryPage
 from pages.cart_page import CartPage
 from pages.checkout_page import CheckoutPage
+from utils.waits import wait_for_page
 
 
 def test_complete_purchase_journey(saucedemo_page):
@@ -66,7 +67,7 @@ def test_complete_purchase_journey(saucedemo_page):
     # STEP 4 — Navigate to cart and verify correct product
     # -------------------------------------------------------
     saucedemo_page.click(".shopping_cart_link")
-    saucedemo_page.wait_for_url("**/cart.html", timeout=5000)
+    wait_for_page(saucedemo_page, "cart", "Your Cart")
 
     cart = CartPage(saucedemo_page)
 
@@ -88,7 +89,7 @@ def test_complete_purchase_journey(saucedemo_page):
     # STEP 5 — Proceed to checkout and fill in information
     # -------------------------------------------------------
     cart.click_checkout()
-    saucedemo_page.wait_for_url("**/checkout-step-one.html", timeout=5000)
+    wait_for_page(saucedemo_page, "checkout-step-one", "Checkout: Your Information")
 
     checkout = CheckoutPage(saucedemo_page)
 
@@ -97,7 +98,7 @@ def test_complete_purchase_journey(saucedemo_page):
 
     checkout.enter_information("John", "Doe", "12345")
     checkout.click_continue()
-    saucedemo_page.wait_for_url("**/checkout-step-two.html", timeout=5000)
+    wait_for_page(saucedemo_page, "checkout-step-two", "Checkout: Overview")
 
     assert checkout.is_on_step_two(), \
         "STEP 5 FAILED: Did not reach checkout step 2 after filling in information"
@@ -129,7 +130,7 @@ def test_complete_purchase_journey(saucedemo_page):
     # STEP 7 — Complete the order and verify confirmation
     # -------------------------------------------------------
     checkout.click_finish()
-    saucedemo_page.wait_for_url("**/checkout-complete.html", timeout=5000)
+    wait_for_page(saucedemo_page, "checkout-complete", "Checkout: Complete!")
 
     assert checkout.is_on_confirmation_page(), \
         "STEP 7 FAILED: Not on confirmation page after clicking Finish"
